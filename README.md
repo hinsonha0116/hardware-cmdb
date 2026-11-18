@@ -1,12 +1,12 @@
 # Hardware CMDB (Dataverse)
 
-Moving the hardware CMDB out of an Excel workbook (Power Query and macros) and into a Dataverse model-driven app, with a scheduled Dataflow that refreshes it from the source exports. Once it's live, change requests in the Change Request Portal can link to the CIs they affect.
+Moving the hardware CMDB out of an Excel workbook (Power Query and macros) and into Dataverse for Teams: tables in the CM team's environment, a canvas app published as a Teams tab, and Power Automate flows for the jobs the macros did. No premium licences needed; the plan also covers upgrading to full Dataverse later.
 
 ## Contents
 
 | File | Purpose |
 |---|---|
-| [CMDB-Migration-Plan.md](CMDB-Migration-Plan.md) | The full plan: checks before starting, workbook fixes, tables and column ownership, Dataflow, first load, data cleanup, app, flows, reports, relationships, parallel run and cutover, macro-by-macro mapping, timeline and risks |
+| [CMDB-Migration-Plan.md](CMDB-Migration-Plan.md) | The full plan: checks and proof tests before starting, workbook fixes, tables and column ownership, loading (Dataflow or Excel import), first load, data cleanup, canvas app, flows, reports, relationships, parallel run and cutover, macro-by-macro mapping, timeline, risks and upgrading to full Dataverse |
 
 ## Handling
 
