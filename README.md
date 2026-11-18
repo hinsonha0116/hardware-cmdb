@@ -7,6 +7,7 @@ Moving the hardware CMDB out of an Excel workbook (Power Query and macros) and i
 | File | Purpose |
 |---|---|
 | [CMDB-Migration-Plan.md](CMDB-Migration-Plan.md) | The full plan: checks and proof tests before starting, workbook fixes, tables and column ownership, loading (Dataflow or Excel import), first load, data cleanup, canvas app, flows, reports, relationships, parallel run and cutover, macro-by-macro mapping, timeline, risks and upgrading to full Dataverse |
+| [CMDB-Build-Guide.md](CMDB-Build-Guide.md) | Click-by-click build for someone new to Power Apps: team and environment, tests, mapping file, tables, loading the data, the canvas app with every formula, flows, publishing, testing, cutover and troubleshooting |
 
 ## Handling
 
