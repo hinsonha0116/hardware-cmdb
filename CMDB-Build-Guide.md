@@ -2,11 +2,11 @@
 
 *Written 18 Nov 2026. Companion to [CMDB-Migration-Plan.md](CMDB-Migration-Plan.md), which explains the reasons behind each step.*
 
-This guide assumes you've **never used Power Apps**. It walks through every click, from an empty Teams team to a working CMDB app with automatic loading, flows and a dashboard. Work through it in order; each part builds on the one before.
+This guide assumes you've **never used Power Apps**. It walks through every click, from an empty Teams channel to a working CMDB app with automatic loading, flows and a dashboard. Work through it in order; each part builds on the one before.
 
 > **Menus move.** Microsoft renames buttons often. If a label in this guide doesn't match your screen exactly, look for the closest match nearby, or hover over icons to see their names.
 >
-> **Handling:** the source workbook holds CUI. Build everything in the private CMDB team and the restricted SharePoint library. Don't paste data into chats, emails or this repository.
+> **Handling:** the source workbook holds CUI. Build everything in the Configuration Management team and keep source files in the restricted SharePoint library (Part 3). Don't paste data into chats, emails or this repository.
 
 ## Contents
 
@@ -52,31 +52,44 @@ This guide assumes you've **never used Power Apps**. It walks through every clic
 
 ## Part 1: Set up the team and environment
 
-### 1.1 Create a private team
+You'll build the CMDB in the **Configuration Management** team, because that team already has Dataverse for Teams. A new **CMDB** channel gives the app and its messages a home there.
 
-Skip this if your CM team already has a private team just for the CMDB.
+> **Access is team-wide, not per channel.** The Dataverse database belongs to the whole team. Everyone in the Configuration Management team can open the CMDB tables, whichever channel they use. A channel organises things; it doesn't restrict who sees the data.
 
-1. In Teams, click **Teams** in the left bar, then **Join or create a team** (or the **+** next to *Teams*) › **Create team** › **From scratch**.
-2. Choose **Private**.
-3. Name it `CMDB`. Add only the people who will work on the CMDB. **Don't add guests.**
-4. Make two or three people **owners**. Owners can change tables and apps; members can only use them.
+### 1.1 Check the team
 
-> **Important:** deleting this team deletes the CMDB database with it. Tell the owners never to delete it.
+Before building anything, check these with the team's owners:
 
-### 1.2 Open Power Apps in Teams
+1. **Members.** Open the team's **…** › **Manage team** › **Members and guests**. Everyone listed will be able to read the CMDB, which holds CUI. If anyone shouldn't, raise it now: either they leave the team, or the CMDB needs a separate team with its own Dataverse environment.
+2. **Guests.** Note whether there are any guests. You'll block them from every CMDB table in Part 4.7.
+3. **Owners.** Owners can change or delete any table, and can delete the team itself. **Deleting the Configuration Management team deletes the CMDB database with it**, along with anything else built there. Keep the owner list short and make sure every owner knows this.
+
+### 1.2 Create the CMDB channel
+
+1. In the Teams left bar, find **Configuration Management**. Click **…** next to its name › **Add channel**.
+2. **Channel name:** `CMDB`. **Description:** `Hardware CMDB app, load alerts and exports`.
+3. **Privacy:** choose **Standard**. Power Apps publishes apps to standard channels; a private channel wouldn't keep the data separate anyway.
+4. Click **Create**.
+
+If **Add channel** isn't offered, ask a team owner to create it, or to allow members to add channels (**Manage team** › **Settings** › **Member permissions**).
+
+### 1.3 Open Power Apps in Teams
 
 1. In the Teams left bar, click **…** (More added apps), search for **Power Apps**, and open it.
 2. Right-click its icon in the left bar and choose **Pin**, so it's always there.
 3. Click the **Build** tab at the top.
-4. On the left you'll see your teams. Click **CMDB**.
+4. On the left you'll see your teams. Click **Configuration Management**.
 
-### 1.3 Create the environment
+### 1.4 Check the environment
 
-1. With **CMDB** selected on the **Build** tab, click **Create** (or **Start now**).
-2. If asked, confirm the team. Power Apps now creates the team's Dataverse environment. **This can take several minutes** the first time; leave the window open.
-3. When the app designer opens and asks you to name an app, type `Test`, click **Save**, and then close the designer with the **Back** arrow (top left). You'll build the real app later.
+The team already has Dataverse, so its environment probably exists.
 
-You should now see the **CMDB** team on the **Build** tab with **Installed apps**, and a **See all** link.
+- **If you see Installed apps and a See all link,** the environment is there. Click **See all** › **Tables** to see what's already in it. Other apps' tables can live alongside the CMDB without any problem; just give the CMDB tables exactly the names in Part 4 so they're easy to tell apart. Skip to Part 2.
+- **If you see Create (or Start now) instead,** the environment hasn't been made yet:
+  1. Click **Create**. If asked, confirm the team. Power Apps creates the team's Dataverse environment. **This can take several minutes**; leave the window open.
+  2. When the app designer opens and asks you to name an app, type `Test`, click **Save**, and then close the designer with the **Back** arrow (top left). You'll build the real app later.
+
+From here on, **"the team"** in this guide means the Configuration Management team, and **Build › Configuration Management** is where every table, app, dataflow and flow is created.
 
 ---
 
@@ -86,7 +99,7 @@ These decide how the data gets loaded. They take about 30 minutes. Write the res
 
 ### 2.1 Test 1: Can you create a Dataflow?
 
-1. **Build** tab › **CMDB** › **See all**.
+1. **Build** tab › **Configuration Management** › **See all**.
 2. Look at the list on the left: **Tables**, **Apps**, **Cloud flows**, and maybe **Dataflows**.
 3. If you see **Dataflows**, click it, then **New** › **Start from blank** (or similar). If the Power Query editor opens, **Test 1 passes**. Close it without saving.
 4. Also look for a **Refresh** or **Schedule** option when you save a dataflow. If you can schedule it, write *"Dataflows: yes, with schedule"*.
@@ -122,9 +135,15 @@ Delete the **Key Test** table afterwards (**…** › **Delete table**).
 The workbook's Power Query reads six folders under a **CMDB Sources** folder in your synced OneDrive. A Dataflow can't read from your computer, so it needs the SharePoint address of those folders.
 
 1. In File Explorer, right-click the **CMDB Sources** folder › **View online** (or **OneDrive** › **View online**). It opens in your browser.
-2. Check that the address starts with your organisation's SharePoint site, not your personal OneDrive (`…/personal/…`). If it's personal, move the folder into the team's SharePoint library first.
+2. Check that the address starts with your organisation's SharePoint site, not your personal OneDrive (`…/personal/…`). If it's personal, move it into the Configuration Management team's SharePoint site first.
 3. Copy the **site address**: everything up to and including the site name, for example `https://<your-sharepoint-host>/sites/<site>`. Keep it in a note.
-4. Check the library's permissions (**Settings** gear › **Library settings** › **Permissions for this document library**). Only the CM team should have access.
+4. Check who can see it. Every member of the Configuration Management team can see the team's normal **Documents** library and the CMDB channel's **Files** folder, so neither is restricted enough for raw CUI exports. If **CMDB Sources** is in one of those, a team owner should:
+   1. Create a separate library: on the team's SharePoint site, **New** › **Document library**, named `CMDB Sources`.
+   2. Open its **Settings** gear › **Library settings** › **Permissions for this document library** › **Stop Inheriting Permissions**.
+   3. Remove the team's **Members** and **Visitors** groups, and grant access only to the people working on the CMDB.
+   4. Move the six source folders into it, and put the `CMDB Mappings` and `CMDB Exports` folders (Parts 3.2 and 8.2) there too.
+
+   Use this library's address everywhere the guide says "the restricted library".
 
 ### 3.2 Create the mapping file
 
@@ -151,7 +170,7 @@ The workbook keeps its translation tables on the **Calculations** sheet: raw dev
 
 You'll do this five times, so here's the routine once:
 
-1. **Build** › **CMDB** › **See all** › **Tables** › **New table** › **New table**.
+1. **Build** › **Configuration Management** › **See all** › **Tables** › **New table** › **New table**.
 2. Type the table's **display name** (singular, for example `Configuration Item`). Power Apps fills in the plural (`Configuration Items`) automatically; that's the name formulas use.
 3. Click **Create** (or **Save**). The table opens with a **Name** column already in it. That's the *primary column*; every table has one.
 4. To add a column: click **+ Add column** (the **+** to the right of the column headers). A panel opens.
@@ -291,7 +310,7 @@ The merge query in the workbook (`Asset_Master_Table`) already produces most of 
 
 1. Open the CMDB workbook in **Excel desktop**. **Data** › **Queries & Connections**, then double-click any query to open the **Power Query Editor**.
 2. In the **Queries** list on the left, click the first query, hold **Shift**, and click the last, so all are selected. Press **Ctrl+C**.
-3. In Teams: **Power Apps** › **Build** › **CMDB** › **See all** › **Dataflows** › **New** › **Start from blank**. Name it `CMDB – Source merge`.
+3. In Teams: **Power Apps** › **Build** › **Configuration Management** › **See all** › **Dataflows** › **New** › **Start from blank**. Name it `CMDB – Source merge`.
 4. The Power Query editor opens in your browser. Click in the **Queries** pane on the left and press **Ctrl+V**. All the queries appear, probably with warning icons, because they still point at your computer.
 
 #### 5A.2 Point the queries at SharePoint
@@ -420,7 +439,7 @@ Use this if you couldn't create a Dataflow. The workbook's Power Query does the 
 2. Follow **5A.3, 5A.4 and 5A.5** in this editor. Excel's Power Query has the same menus. For 5A.4, use **Home** › **New Source** › **File** › **SharePoint folder**, or open the mapping file from your synced OneDrive with **From Workbook**.
 3. **Home** › **Close & Load**. The **Asset_Master_Table** sheet now has the finished columns.
 4. Save the workbook into the restricted SharePoint library.
-5. In Teams: **Power Apps** › **Build** › **CMDB** › **See all** › **Tables** › **Configuration Items** › **Import** › **Import data** (or **Import data from Excel**).
+5. In Teams: **Power Apps** › **Build** › **Configuration Management** › **See all** › **Tables** › **Configuration Items** › **Import** › **Import data** (or **Import data from Excel**).
 6. Pick the workbook, then the `Asset_Master_Table` table. Map columns as in 5A.6 steps 4–6, with **Match key** as the key. Click **Import**.
 
 **Every week from now on:** open the workbook in Excel desktop, **Data** › **Refresh All**, save, then repeat steps 5–6. Don't run the old **Sync** or **Archive** macros.
@@ -483,7 +502,7 @@ You'll do this from the app once it's built (Part 7.6, *Number all CIs* button).
 
 ### 7.1 A five-minute tour of the designer
 
-1. **Build** › **CMDB** › **New** › **App**. Name it `CMDB`, click **Save**. The designer opens.
+1. **Build** › **Configuration Management** › **New** › **App**. Name it `CMDB`, click **Save**. The designer opens.
 2. What you see:
    - **Left:** the **Tree view** (every screen and control, like a table of contents). Other icons there: **Insert** (+), **Data** (cylinder), **Power Automate**.
    - **Middle:** the screen you're designing.
@@ -833,7 +852,7 @@ Skip this section if your **CI number** column is Autonumber.
 
 ### 8.1 Mark missing assets (daily)
 
-1. In Teams: **Power Apps** › **Build** › **CMDB** › **See all** › **Cloud flows** › **New** › **Scheduled cloud flow** (or open **Power Automate** in Teams and create it there, choosing the **CMDB** environment).
+1. In Teams: **Power Apps** › **Build** › **Configuration Management** › **See all** › **Cloud flows** › **New** › **Scheduled cloud flow** (or open **Power Automate** in Teams and create it there, choosing the **Configuration Management** environment).
 2. Name: `CMDB – Mark missing assets`. Repeat every **1 Day**, at a time after the dataflow refresh. **Create**.
 3. **+ New step** › search **Dataverse** › **List rows**.
    - **Table name:** Configuration Items.
@@ -843,7 +862,7 @@ Skip this section if your **CI number** column is Autonumber.
      ```
      To insert the `@{…}` part, click in the box where it goes, choose **Expression**, paste `formatDateTime(addDays(utcNow(), -7), 'yyyy-MM-dd')`, and click **OK**.
 4. **+ New step** › **Dataverse** › **Update a row**. **Table name:** Configuration Items. **Row ID:** pick **Configuration Item** (the unique identifier) from the **Dynamic content** list under *List rows*. Power Automate wraps the step in **Apply to each** automatically. Set **Record status** to **Missing from sources**.
-5. After the loop (outside **Apply to each**), **+ New step** › **Microsoft Teams** › **Post message in a chat or channel**. Post as **Flow bot**, in **Channel**, team **CMDB**, your channel. Message:
+5. After the loop (outside **Apply to each**), **+ New step** › **Microsoft Teams** › **Post message in a chat or channel**. Post as **Flow bot**, in **Channel**, team **Configuration Management**, channel **CMDB**. Message:
    `Assets newly marked "Missing from sources": @{length(outputs('List_rows')?['body/value'])}. Open the CMDB app › Missing from sources to review.`
    (Use **Expression** for the `length(...)` part.)
 6. **Save**, then **Test** › **Manually** › **Test** to try it once.
@@ -883,8 +902,8 @@ This replaces the macros' report workbooks and doubles as your backup.
 ### 9.1 Publish to Teams
 
 1. In the app designer: **Save**, then **Publish to Teams** (top right) › **Next**.
-2. Click **+** next to the CMDB team's channel. **Save and close**.
-3. In Teams, go to the channel: the app is a tab at the top. Everyone in the team can use it.
+2. Find **Configuration Management** in the list, expand it, and click **+** next to the **CMDB** channel. **Save and close**.
+3. In Teams, go to the **CMDB** channel: the app is a tab at the top. Everyone in the team can use it.
 
 After any change to the app later: **Save** › **Publish to Teams** again. People see the new version next time they open the tab.
 

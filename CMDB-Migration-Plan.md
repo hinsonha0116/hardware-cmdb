@@ -2,7 +2,7 @@
 
 *Written 18 Nov 2026 from a review of the hardware CMDB workbook. Rewritten the same day for Dataverse for Teams; the full-Dataverse version is in this repository's history.*
 
-The hardware CMDB lives in an Excel workbook today. Power Query merges six source folders into one asset list, and macros standardise it, add lifecycle values and build reports. This plan moves it into **Dataverse for Teams**: tables in a Teams environment, a canvas app published as a tab in the CM team's channel, and Power Automate flows for the jobs the macros did.
+The hardware CMDB lives in an Excel workbook today. Power Query merges six source folders into one asset list, and macros standardise it, add lifecycle values and build reports. This plan moves it into **Dataverse for Teams**: tables in a Teams environment, a canvas app published as a tab in a **CMDB** channel of the Configuration Management team (the team that has Dataverse for Teams), and Power Automate flows for the jobs the macros did.
 
 Dataverse for Teams comes with your Microsoft 365 licences, so nobody needs a premium Power Apps licence. In return, the app and data only open inside Teams, there's no model-driven app, and a few features may be missing. Section 1.3 lists four 30-minute tests that settle which parts of this plan you'll use.
 
@@ -40,17 +40,17 @@ Dataverse for Teams comes with your Microsoft 365 licences, so nobody needs a pr
 | # | Check | Who | Why |
 |---|---|---|---|
 | 1 | Power Apps in Teams is approved for CUI in your tenant | Tenant admin / security | The data is CUI. A Teams environment stays in your tenant, but confirm it's covered by your approvals |
-| 2 | A **private** team for the CMDB exists, with a small set of owners and **no guests** | CM lead | In Dataverse for Teams, team membership *is* the access control. Anyone added to the team can open the data |
+| 2 | Everyone in the Configuration Management team may see the CMDB; owners are few; guests are blocked from CMDB tables (3.5) | CM lead | In Dataverse for Teams, team membership *is* the access control. The database belongs to the whole team, not to a channel, so every member can open the data |
 | 3 | Your tenant's **inactivity and deletion rules** for Teams environments are known | Tenant admin | Teams environments can be disabled after long inactivity, and **deleting the team deletes the environment and all its data** |
 | 4 | A named owner decides each mapping: device types, manufacturers, locations, property accounts | CM lead | Section 7 can't finish without these decisions |
 
 ### 1.2 Set up the environment
 
 1. In Teams, open the **Power Apps** app (left bar, or **Apps** › search "Power Apps").
-2. **Build** tab › choose the CMDB team › **Create**. This creates the team's Dataverse environment. It takes a few minutes the first time.
-3. Cancel the "create your first app" prompt for now. You'll build the tables first.
+2. In the Configuration Management team, add a **standard** channel called `CMDB` (team **…** › **Add channel**). It holds the app tab and flow messages; it doesn't restrict access.
+3. **Build** tab › **Configuration Management**. If you see **See all**, the environment already exists. If you see **Create**, click it to create the environment (a few minutes), then cancel the "create your first app" prompt.
 
-Teams environments don't have separate Dev and Prod. If you want somewhere to experiment, make a second private team called **CMDB Sandbox** and try things there first.
+Teams environments don't have separate Dev and Prod. If you want somewhere to experiment, a small private team called **CMDB Sandbox** gets its own environment, if your tenant allows another Teams environment.
 
 ### 1.3 Proof tests
 
@@ -196,7 +196,7 @@ The queries read from a folder in one person's synced OneDrive (`Folder.Files("C
 2. Keep the six source sub-folders and their names as they are. The workbook's queries reference them by name.
 
    In the rest of this plan, **Sources A–F** mean these six folders in the order the merge query (`Asset_Master_Table`) joins them. **Source F** is the hand-made sheets.
-3. Restrict the library to the CM team. These are the raw CUI exports.
+3. Restrict the library to the people working on the CMDB. The team's Documents library and channel folders are open to every team member, so use a separate library with its own permissions. These are the raw CUI exports.
 4. Write down the site URL (for example `https://<your-sharepoint-host>/sites/<site>`).
 
 ---
@@ -471,7 +471,7 @@ Build them from the Power Apps app in Teams (**Build** › your team › **See a
 
 | Flow | Trigger | What it does | Replaces |
 |---|---|---|---|
-| **CMDB – Mark missing assets** | Daily, after the load | **List rows** where Record status = Active and Last seen in sources is older than 7 days; set each to *Missing from sources*; post the list to the team channel | Sync's "Missing from Scan" reconciliation |
+| **CMDB – Mark missing assets** | Daily, after the load | **List rows** where Record status = Active and Last seen in sources is older than 7 days; set each to *Missing from sources*; post the list to the CMDB channel | Sync's "Missing from Scan" reconciliation |
 | **CMDB – Retire asset** | **Retire** button in the app (add the flow under **Power Automate** in the designer, then call its `.Run(...)` with the CI and the details entered) | Set Record status = Retired; add a Decommission Log row with the action, reason and remarks entered in the app | `ArchiveDecommissionedAssets` |
 | **CMDB – Monthly health audit** | Monthly | For each property account, **List rows** failing the health rules, **Create HTML table**, email the account owner | `GenerateCMDBHealthAudit` |
 | **CMDB – Export** | Button in the app | Takes the CI numbers or view name, **List rows**, **Create CSV table**, saves the file to the restricted SharePoint library and returns a link | Report workbooks the macros created |
@@ -486,7 +486,7 @@ Don't auto-retire missing assets. A file left out of one export would retire rea
 
 ### 10.1 Plan A: Power BI (T4 passed)
 
-Build these in Power BI on the team's environment, publish to a workspace in the same cloud, and add the report as a tab in the team channel:
+Build these in Power BI on the team's environment, publish to a workspace in the same cloud, and add the report as a tab in the CMDB channel:
 
 | Report | Contents | Replaces |
 |---|---|---|
@@ -545,7 +545,7 @@ Use the same pattern for property accounts and operational status. Put the resul
 
 ## 12. Parallel run and cutover
 
-1. **Publish the app to Teams:** in the app designer, **Publish to Teams** › **Next** › **+** next to the CM channel. Everyone in the team sees it as a tab.
+1. **Publish the app to Teams:** in the app designer, **Publish to Teams** › **Next** › **+** next to the **CMDB** channel. Everyone in the team can use it.
 2. **First load** (section 6), using a fresh export of the Registries table.
 3. **Run both for two weeks.** Keep the workbook for reference only; make every manual edit in the app.
 4. **Reconcile weekly.** These should match between Excel and Dataverse:
@@ -608,7 +608,7 @@ Plan B, or a failed T2, adds about a week. Plan A with all four tests passing la
 |---|---|---|
 | A proof test fails | Some sections switch to their fallback | Tests come first (1.3); every test has a fallback in this plan |
 | The team is deleted, or its environment is cleaned up for inactivity | All CMDB data is lost | Few owners; nobody deletes the team; monthly CSV backup (12.6); confirm the inactivity policy (1.1) |
-| Someone unsuitable is added to the team | They can read CUI | Private team, no guests, owners approve membership; review members quarterly |
+| Someone unsuitable is in, or added to, the Configuration Management team | They can read CUI | Check members before building (1.1); guests set to None on CMDB tables; owners approve membership; review members quarterly |
 | Delegation mistakes in the app | Galleries and counts silently stop at 500 or 2,000 rows | Follow 8.1; treat every yellow triangle as a bug; test views against Excel counts |
 | Flow action limits | Flows fail partway through | No full-table flows (5.2); flows only touch rows that need changing |
 | A source export changes its columns | Load fails | Dataflow failure email (plan A); keep source column names fixed |
