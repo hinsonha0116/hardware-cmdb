@@ -1,0 +1,89 @@
+# Paste onto the empty screen renamed scrBatch (guide Part 7.7).
+# Copy everything below this comment, select the screen in the Tree view, press Ctrl+V.
+- icoBackBatch:
+    Control: Classic/Icon@2.5.0
+    Properties:
+      Icon: =Icon.ArrowLeft
+      OnSelect: =Back()
+      X: =10
+      Y: =10
+      Width: =40
+      Height: =40
+- lblBatchTitle:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="Batch search"
+      Size: =20
+      FontWeight: =FontWeight.Bold
+      X: =60
+      Y: =10
+      Width: =300
+      Height: =40
+- txtSerials:
+    Control: Classic/TextInput@2.3.2
+    Properties:
+      Default: =""
+      Mode: =TextMode.MultiLine
+      HintText: ="Paste serial numbers, one per line"
+      X: =20
+      Y: =60
+      Width: =320
+      Height: =Parent.Height - 140
+- btnBatch:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="Search"
+      OnSelect: |-
+        =ClearCollect(
+            colBatch,
+            Filter(
+                ForAll(
+                    Filter(Split(txtSerials.Text, Char(10)), !IsBlank(Trim(Value))),
+                    LookUp('Configuration Items', 'Match key' = Upper(Substitute(Substitute(Trim(ThisRecord.Value), " ", ""), Char(13), "")))
+                ),
+                !IsBlank('Match key')
+            )
+        );
+        Set(gblBatchAsked, CountRows(Filter(Split(txtSerials.Text, Char(10)), !IsBlank(Trim(Value)))))
+      X: =20
+      Y: =Parent.Height - 70
+      Width: =160
+      Height: =40
+- lblBatchCount:
+    Control: Label@2.5.1
+    Properties:
+      Text: =CountRows(colBatch) & " of " & gblBatchAsked & " found"
+      X: =360
+      Y: =60
+      Width: =300
+      Height: =30
+- galBatch:
+    Control: Gallery@2.15.0
+    Variant: Vertical
+    Properties:
+      Items: =colBatch
+      OnSelect: =Set(gblCI, ThisItem); EditForm(frmCI); Navigate(scrDetail)
+      TemplateSize: =70
+      X: =360
+      Y: =95
+      Width: =Parent.Width - 380
+      Height: =Parent.Height - 110
+    Children:
+      - lblBatchItemTitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.'CI number' & "  " & ThisItem.Name
+            FontWeight: =FontWeight.Semibold
+            X: =10
+            Y: =5
+            Width: =Parent.TemplateWidth - 20
+            Height: =30
+      - lblBatchItemSubtitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.'Device type' & " · " & ThisItem.Location & " · " & ThisItem.'Serial number'
+            Size: =11
+            X: =10
+            Y: =35
+            Width: =Parent.TemplateWidth - 20
+            Height: =28

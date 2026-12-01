@@ -1,0 +1,190 @@
+# Paste onto the empty screen renamed scrBrowse (guide Part 7.3).
+# Copy everything below this comment, select the screen in the Tree view, press Ctrl+V.
+- lblTitle:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="Hardware CMDB"
+      X: =20
+      Y: =10
+      Width: =300
+      Height: =50
+      Size: =20
+      FontWeight: =FontWeight.Bold
+- btnBatchNav:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="Batch search"
+      OnSelect: =Navigate(scrBatch)
+      X: =Parent.Width - 560
+      Y: =15
+      Width: =170
+      Height: =40
+- btnDashboardNav:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="Dashboard"
+      OnSelect: =Navigate(scrDashboard)
+      X: =Parent.Width - 380
+      Y: =15
+      Width: =170
+      Height: =40
+- btnDecomNav:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="Decommission log"
+      OnSelect: =Navigate(scrDecom)
+      X: =Parent.Width - 200
+      Y: =15
+      Width: =180
+      Height: =40
+- drpView:
+    Control: Classic/DropDown@2.3.1
+    Properties:
+      Items: |-
+        =["Active", "Project", "Expired warranties", "Inventory due (90 days)", "Inventory overdue",
+         "Refresh due", "Refresh in 180 days", "Missing from sources", "Retired",
+         "No property account", "No location", "No serial", "All"]
+      X: =20
+      Y: =70
+      Width: =260
+      Height: =40
+- drpProject:
+    Control: Classic/DropDown@2.3.1
+    Properties:
+      Items: =Choices('Project (Configuration Items)')
+      Visible: =drpView.Selected.Value = "Project"
+      X: =290
+      Y: =70
+      Width: =240
+      Height: =40
+- txtSearch:
+    Control: Classic/TextInput@2.3.2
+    Properties:
+      Default: =""
+      HintText: ="Search name, serial or asset ID"
+      X: =540
+      Y: =70
+      Width: =320
+      Height: =40
+- btnNew:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="New CI"
+      OnSelect: =Set(gblCI, Blank()); NewForm(frmCI); Navigate(scrDetail)
+      X: =Parent.Width - 200
+      Y: =70
+      Width: =180
+      Height: =40
+- lblCount:
+    Control: Label@2.5.1
+    Properties:
+      Text: =CountRows(galCIs.AllItems) & If(CountRows(galCIs.AllItems) >= 100, "+", "") & " shown"
+      X: =870
+      Y: =70
+      Width: =200
+      Height: =40
+- lblLights:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="Inv  Refresh"
+      Align: =Align.Right
+      X: =Parent.Width - 160
+      Y: =115
+      Width: =120
+      Height: =25
+      Size: =10
+- galCIs:
+    Control: Gallery@2.15.0
+    Variant: Vertical
+    Properties:
+      Items: |-
+        =With(
+            {
+                today: Today(),
+                dueDays: 275,
+                overdueDays: 365
+            },
+            Sort(
+                Search(
+                    Switch(
+                        drpView.Selected.Value,
+                        "Active",
+                            Filter('Configuration Items', 'Record status' = 'Record status (Configuration Items)'.Active),
+                        "Project",
+                            Filter('Configuration Items', Project = drpProject.Selected.Value),
+                        "Expired warranties",
+                            Filter('Configuration Items',
+                                'Warranty end (override)' <= today ||
+                                (IsBlank('Warranty end (override)') && 'Warranty end (source)' <= today)),
+                        "Inventory due (90 days)",
+                            Filter('Configuration Items', IsBlank('Last inventory') || 'Last inventory' <= DateAdd(today, -dueDays, TimeUnit.Days)),
+                        "Inventory overdue",
+                            Filter('Configuration Items', IsBlank('Last inventory') || 'Last inventory' <= DateAdd(today, -overdueDays, TimeUnit.Days)),
+                        "Refresh due",
+                            Filter('Configuration Items', 'Refresh year' <= Year(today)),
+                        "Refresh in 180 days",
+                            Filter('Configuration Items',
+                                'Refresh year' = If(DateDiff(today, Date(Year(today), 12, 31)) <= 180, Year(today), -1)),
+                        "Missing from sources",
+                            Filter('Configuration Items', 'Record status' = 'Record status (Configuration Items)'.'Missing from sources'),
+                        "Retired",
+                            Filter('Configuration Items', 'Record status' = 'Record status (Configuration Items)'.Retired),
+                        "No property account",
+                            Filter('Configuration Items', IsBlank('Property account')),
+                        "No location",
+                            Filter('Configuration Items', IsBlank(Location)),
+                        "No serial",
+                            Filter('Configuration Items', IsBlank('Serial number') && 'Device type' <> "Virtual Machine"),
+                        'Configuration Items'
+                    ),
+                    txtSearch.Text,
+                    Name, 'Serial number', 'Asset ID'
+                ),
+                'CI number'
+            )
+        )
+      OnSelect: =Set(gblCI, ThisItem); EditForm(frmCI); Navigate(scrDetail)
+      TemplateSize: =70
+      X: =20
+      Y: =140
+      Width: =Parent.Width - 40
+      Height: =Parent.Height - 160
+    Children:
+      - lblCITitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.'CI number' & "  " & ThisItem.Name
+            FontWeight: =FontWeight.Semibold
+            X: =10
+            Y: =5
+            Width: =Parent.TemplateWidth - 180
+            Height: =30
+      - lblCISubtitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.'Device type' & " · " & ThisItem.Location & " · " & ThisItem.'Serial number'
+            Size: =11
+            X: =10
+            Y: =35
+            Width: =Parent.TemplateWidth - 180
+            Height: =28
+      - icoInv:
+          Control: Circle@2.3.0
+          Properties:
+            Fill: |-
+              =With(
+                  { d: DateDiff(ThisItem.'Last inventory', Today()) },
+                  If(IsBlank(ThisItem.'Last inventory') || d > 365, Color.Red, d > 335, Color.Orange, Color.Green)
+              )
+            X: =Parent.TemplateWidth - 140
+            Y: =22
+            Width: =24
+            Height: =24
+      - icoRefresh:
+          Control: Circle@2.3.0
+          Properties:
+            Fill: =If(IsBlank(ThisItem.'Refresh year'), Color.Gray, ThisItem.'Refresh year' <= Year(Today()), Color.Red, Color.Green)
+            X: =Parent.TemplateWidth - 80
+            Y: =22
+            Width: =24
+            Height: =24

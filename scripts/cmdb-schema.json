@@ -76,7 +76,7 @@
     },
     {
       "name": "CI History",
-      "plural": "CI History",
+      "plural": "CI Histories",
       "description": "Field changes made to configuration items.",
       "columns": [
         { "name": "Configuration item", "type": "Lookup", "target": "Configuration Item" },

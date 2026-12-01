@@ -59,5 +59,5 @@ Add `-Cloud GCC`, `-Cloud GCCHigh` or `-Cloud DoD` to steps 2 and 3 if the tenan
 - **Names.** Display names match the guide exactly, so the app formulas work unchanged. Logical names are the prefix (default `cmdb`) plus the display name with spaces and punctuation removed: `Contract (source)` becomes `cmdb_contractsource`. Where the guide shows `cr8a1_`, use your prefix.
 - **CI number** is created as Autonumber (`HW-{SEQNUM:6}`). If you want the app to number CIs instead (Part 7.6), change its type in the designer.
 - **Choices.** `-OperationalStatuses` defaults to Ordered, Received, In Build, In Stock and In Use. Pass the full list to add the rest. Running again with more `-ProjectNames` or statuses adds the new options and keeps the old ones.
-- **Not automated:** table permissions (4.7), the dataflow or Excel import (Part 5), cleanup (Part 6.2–6.5), the app (Part 7) and the flows (Part 8).
+- **Not automated:** table permissions (4.7), the dataflow or Excel import (Part 5), cleanup (Part 6.2–6.5) and the flows (Part 8). The app's screens are in [../app](../app/README.md), ready to paste.
 - **Tested** for syntax, and the table definitions were generated offline. The scripts haven't yet been run against a real tenant, so do the first run with `-WhatIf`, then against a test team or environment.

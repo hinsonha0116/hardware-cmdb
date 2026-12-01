@@ -502,6 +502,8 @@ You'll do this from the app once it's built (Part 7.6, *Number all CIs* button).
 
 ## Part 7: Build the app
 
+> **Shortcut:** every screen below is also in [app/](app/README.md) as code. Do 7.1 and 7.2, create the five empty screens, then paste each one in. The steps below are still the reference for what each control does, and the fallback if pasting doesn't work in your version.
+
 ### 7.1 A five-minute tour of the designer
 
 1. **Build** › **Configuration Management** › **New** › **App**. Name it `CMDB`, click **Save**. The designer opens.

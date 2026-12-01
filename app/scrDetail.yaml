@@ -1,0 +1,231 @@
+# Paste onto the empty screen renamed scrDetail (guide Parts 7.4 and 7.5).
+# Copy everything below this comment, select the screen in the Tree view, press Ctrl+V.
+# Afterwards, by hand: set the screen's OnVisible to  Set(gblOriginal, gblCI)
+# then add the form's fields and make the load fields read-only (guide 7.4 steps 4-5).
+- icoBack:
+    Control: Classic/Icon@2.5.0
+    Properties:
+      Icon: =Icon.ArrowLeft
+      OnSelect: =Back()
+      X: =10
+      Y: =10
+      Width: =40
+      Height: =40
+- btnSave:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="Save"
+      OnSelect: =SubmitForm(frmCI)
+      X: =70
+      Y: =10
+      Width: =140
+      Height: =40
+- frmCI:
+    Control: Form@2.4.4
+    Layout: Vertical
+    Properties:
+      DataSource: ='Configuration Items'
+      Item: =gblCI
+      Columns: =2
+      X: =10
+      Y: =60
+      Width: =Parent.Width * 0.62
+      Height: =Parent.Height - 70
+      OnSuccess: |-
+        =With(
+            {
+                saved: frmCI.LastSubmit,
+                changes: Concat(
+                    Filter(
+                        Table(
+                            { f: "Rack position",            o: gblOriginal.'Rack position',            n: frmCI.LastSubmit.'Rack position' },
+                            { f: "CLIN",                     o: gblOriginal.CLIN,                       n: frmCI.LastSubmit.CLIN },
+                            { f: "Contract (override)",      o: gblOriginal.'Contract (override)',      n: frmCI.LastSubmit.'Contract (override)' },
+                            { f: "Classification system",    o: gblOriginal.'Classification system',    n: frmCI.LastSubmit.'Classification system' },
+                            { f: "Directorate",              o: gblOriginal.Directorate,                n: frmCI.LastSubmit.Directorate },
+                            { f: "Warranty end (override)",  o: Text(gblOriginal.'Warranty end (override)', "yyyy-mm-dd"),  n: Text(frmCI.LastSubmit.'Warranty end (override)', "yyyy-mm-dd") },
+                            { f: "End of life (override)",   o: Text(gblOriginal.'End of life (override)', "yyyy-mm-dd"),   n: Text(frmCI.LastSubmit.'End of life (override)', "yyyy-mm-dd") },
+                            { f: "End of support (override)",o: Text(gblOriginal.'End of support (override)', "yyyy-mm-dd"),n: Text(frmCI.LastSubmit.'End of support (override)', "yyyy-mm-dd") },
+                            { f: "Operational status",       o: Text(gblOriginal.'Operational status'), n: Text(frmCI.LastSubmit.'Operational status') },
+                            { f: "Project",                  o: Text(gblOriginal.Project),              n: Text(frmCI.LastSubmit.Project) },
+                            { f: "Record status",            o: Text(gblOriginal.'Record status'),      n: Text(frmCI.LastSubmit.'Record status') }
+                        ),
+                        Coalesce(o, "") <> Coalesce(n, "")
+                    ),
+                    f & ": " & Coalesce(o, "(blank)") & " → " & Coalesce(n, "(blank)"),
+                    "; "
+                )
+            },
+            If(
+                IsBlank(gblOriginal) || !IsBlank(changes),
+                Patch(
+                    'CI Histories',
+                    Defaults('CI Histories'),
+                    {
+                        'Configuration item': saved,
+                        'Changed on': Now(),
+                        'Changed by': User().FullName,
+                        Change: If(IsBlank(gblOriginal), "Created", changes)
+                    }
+                )
+            );
+            Set(gblCI, saved);
+            Set(gblOriginal, saved);
+            Notify("Saved", NotificationType.Success)
+        )
+- lblCalc:
+    Control: Label@2.5.1
+    Properties:
+      Text: |-
+        =With(
+            {
+                w: Coalesce(gblCI.'Warranty end (override)', gblCI.'Warranty end (source)'),
+                e: Coalesce(gblCI.'End of life (override)', gblCI.'End of life (source)'),
+                s: Coalesce(gblCI.'End of support (override)', gblCI.'End of support (source)')
+            },
+            "Asset age: " & If(IsBlank(gblCI.'Manufacture year'), "unknown", Text(Year(Today()) - gblCI.'Manufacture year') & " years") & Char(10) &
+            "Warranty: " & If(IsBlank(w), "unknown", If(w < Today(), "expired " & Text(w, "dd mmm yyyy"), Text(DateDiff(Today(), w)) & " days left")) & Char(10) &
+            "End of life: " & If(IsBlank(e), "—", Text(e, "dd mmm yyyy")) & Char(10) &
+            "End of support: " & If(IsBlank(s), "—", Text(s, "dd mmm yyyy")) & Char(10) &
+            "Contract: " & Coalesce(gblCI.'Contract (override)', gblCI.'Contract (source)', "—") & Char(10) &
+            "Est. renewal cost: " & If(IsBlank(gblCI.'Acquisition cost'), "—", Text(gblCI.'Acquisition cost' * 1.1, "$#,##0.00"))
+        )
+      VerticalAlign: =VerticalAlign.Top
+      X: =Parent.Width * 0.62 + 20
+      Y: =60
+      Width: =Parent.Width * 0.38 - 30
+      Height: =150
+- drpRetireAction:
+    Control: Classic/DropDown@2.3.1
+    Properties:
+      Items: =Choices('Action (Decommission Logs)')
+      Visible: =btnRetire.Visible
+      X: =Parent.Width * 0.62 + 20
+      Y: =220
+      Width: =Parent.Width * 0.38 - 30
+      Height: =40
+- txtRetireReason:
+    Control: Classic/TextInput@2.3.2
+    Properties:
+      Default: =""
+      Mode: =TextMode.MultiLine
+      HintText: ="Reason and ticket number"
+      Visible: =btnRetire.Visible
+      X: =Parent.Width * 0.62 + 20
+      Y: =270
+      Width: =Parent.Width * 0.38 - 30
+      Height: =70
+- btnRetire:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: ="Retire CI"
+      Visible: =!IsBlank(gblCI) && gblCI.'Record status' <> 'Record status (Configuration Items)'.Retired
+      OnSelect: |-
+        =If(
+            IsBlank(drpRetireAction.Selected) || IsBlank(Trim(txtRetireReason.Text)),
+            Notify("Choose an action and enter a reason first", NotificationType.Error),
+            Patch('Configuration Items', gblCI, { 'Record status': 'Record status (Configuration Items)'.Retired });
+            Patch('Decommission Logs', Defaults('Decommission Logs'), {
+                Name: "Retired " & gblCI.'CI number',
+                'Configuration item': gblCI,
+                'Date of action': Today(),
+                Action: drpRetireAction.Selected.Value,
+                Reason: txtRetireReason.Text
+            });
+            Patch('CI Histories', Defaults('CI Histories'), {
+                'Configuration item': gblCI,
+                'Changed on': Now(),
+                'Changed by': User().FullName,
+                Change: "Retired: " & drpRetireAction.Selected.Value & " — " & txtRetireReason.Text
+            });
+            Set(gblCI, LookUp('Configuration Items', 'Configuration Item' = gblCI.'Configuration Item'));
+            Set(gblOriginal, gblCI);
+            Reset(txtRetireReason);
+            Notify("Retired", NotificationType.Success)
+        )
+      X: =Parent.Width * 0.62 + 20
+      Y: =350
+      Width: =160
+      Height: =40
+- lblHistoryHeading:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="History"
+      FontWeight: =FontWeight.Bold
+      Visible: =!IsBlank(gblCI)
+      X: =Parent.Width * 0.62 + 20
+      Y: =400
+      Width: =200
+      Height: =30
+- galHistory:
+    Control: Gallery@2.15.0
+    Variant: Vertical
+    Properties:
+      Items: =Sort(Filter('CI Histories', 'Configuration item'.'Configuration Item' = gblCI.'Configuration Item'), 'Changed on', SortOrder.Descending)
+      Visible: =!IsBlank(gblCI)
+      TemplateSize: =60
+      X: =Parent.Width * 0.62 + 20
+      Y: =430
+      Width: =Parent.Width * 0.38 - 30
+      Height: =(Parent.Height - 440) * 0.6
+    Children:
+      - lblHistTitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: =Text(ThisItem.'Changed on', "dd mmm yyyy hh:mm") & " · " & ThisItem.'Changed by'
+            FontWeight: =FontWeight.Semibold
+            Size: =11
+            X: =5
+            Y: =2
+            Width: =Parent.TemplateWidth - 10
+            Height: =25
+      - lblHistChange:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.Change
+            Size: =10
+            X: =5
+            Y: =28
+            Width: =Parent.TemplateWidth - 10
+            Height: =28
+- lblDecomHeading:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="Decommission records"
+      FontWeight: =FontWeight.Bold
+      Visible: =!IsBlank(gblCI)
+      X: =Parent.Width * 0.62 + 20
+      Y: =440 + (Parent.Height - 440) * 0.6
+      Width: =250
+      Height: =30
+- galDecomCI:
+    Control: Gallery@2.15.0
+    Variant: Vertical
+    Properties:
+      Items: =Filter('Decommission Logs', 'Configuration item'.'Configuration Item' = gblCI.'Configuration Item')
+      Visible: =!IsBlank(gblCI)
+      TemplateSize: =60
+      X: =Parent.Width * 0.62 + 20
+      Y: =470 + (Parent.Height - 440) * 0.6
+      Width: =Parent.Width * 0.38 - 30
+      Height: =(Parent.Height - 440) * 0.4 - 40
+    Children:
+      - lblDecomCITitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: =Text(ThisItem.'Date of action', "dd mmm yyyy") & " · " & Text(ThisItem.Action)
+            FontWeight: =FontWeight.Semibold
+            Size: =11
+            X: =5
+            Y: =2
+            Width: =Parent.TemplateWidth - 10
+            Height: =25
+      - lblDecomCIReason:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.Reason
+            Size: =10
+            X: =5
+            Y: =28
+            Width: =Parent.TemplateWidth - 10
+            Height: =28
