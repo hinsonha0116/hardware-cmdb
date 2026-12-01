@@ -7,6 +7,8 @@ This guide assumes you've **never used Power Apps**. It walks through every clic
 > **Menus move.** Microsoft renames buttons often. If a label in this guide doesn't match your screen exactly, look for the closest match nearby, or hover over icons to see their names.
 >
 > **Handling:** the source workbook holds CUI. Build everything in the Configuration Management team and keep source files in the restricted SharePoint library (Part 3). Don't paste data into chats, emails or this repository.
+>
+> **Shortcuts and a deadline:** the [scripts](scripts/README.md) can do Parts 1.2, 3 and, in full Dataverse, 4 and 6.1 for you. Read that page first as well: Microsoft is retiring Dataverse for Teams, and environments that haven't been upgraded are suspended on 15 Sep 2027.
 
 ## Contents
 

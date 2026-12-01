@@ -1,0 +1,103 @@
+{
+  "$comment": "Tables and columns from CMDB-Build-Guide.md Part 4. Display names must match the guide: the app formulas use them. Logical names are the prefix + the display name with spaces and punctuation removed (e.g. 'Contract (source)' -> <prefix>_contractsource). Never put project names, statuses or other values taken from the workbook in this file: pass them as script parameters.",
+  "tables": [
+    {
+      "name": "Configuration Item",
+      "plural": "Configuration Items",
+      "description": "One row per hardware asset.",
+      "columns": [
+        { "name": "CI number", "type": "Autonumber", "format": "HW-{SEQNUM:6}" },
+        { "name": "Match key", "type": "Text" },
+        { "name": "Asset ID", "type": "Text" },
+        { "name": "Device name", "type": "Text" },
+        { "name": "Serial number", "type": "Text" },
+        { "name": "Device type", "type": "Text" },
+        { "name": "Manufacturer", "type": "Text" },
+        { "name": "Model", "type": "Text" },
+        { "name": "Part number", "type": "Text" },
+        { "name": "Location", "type": "Text" },
+        { "name": "Room", "type": "Text" },
+        { "name": "Rack", "type": "Text" },
+        { "name": "Rack position", "type": "Text" },
+        { "name": "Property account", "type": "Text" },
+        { "name": "Manufacture year", "type": "WholeNumber" },
+        { "name": "Refresh year", "type": "WholeNumber" },
+        { "name": "Date acquired", "type": "DateOnly" },
+        { "name": "CAGE code", "type": "Text" },
+        { "name": "CLIN", "type": "Text" },
+        { "name": "Contract (source)", "type": "Text" },
+        { "name": "Contract (override)", "type": "Text" },
+        { "name": "Warranty end (source)", "type": "DateOnly" },
+        { "name": "Warranty end (override)", "type": "DateOnly" },
+        { "name": "End of life (source)", "type": "DateOnly" },
+        { "name": "End of life (override)", "type": "DateOnly" },
+        { "name": "End of support (source)", "type": "DateOnly" },
+        { "name": "End of support (override)", "type": "DateOnly" },
+        { "name": "Acquisition cost", "type": "Currency" },
+        { "name": "Funding code", "type": "Text" },
+        { "name": "IP address", "type": "Text" },
+        { "name": "MAC address", "type": "Text" },
+        { "name": "Last inventory", "type": "DateOnly" },
+        { "name": "Last user", "type": "Text" },
+        { "name": "Operational status", "type": "Choice", "optionsParameter": "OperationalStatuses" },
+        { "name": "Classification system", "type": "Text" },
+        { "name": "Project", "type": "Choice", "optionsParameter": "ProjectNames", "options": ["None"] },
+        { "name": "Directorate", "type": "Text" },
+        { "name": "Sources", "type": "Text" },
+        { "name": "Last seen in sources", "type": "DateOnly" },
+        { "name": "Record status", "type": "Choice", "options": ["Active", "Missing from sources", "Retired"], "default": "Active" }
+      ],
+      "keys": [ { "name": "Match key", "columns": ["Match key"] } ]
+    },
+    {
+      "name": "Device Type",
+      "plural": "Device Types",
+      "description": "Standard device types, their abbreviations and refresh years.",
+      "columns": [
+        { "name": "Abbreviation", "type": "Text" },
+        { "name": "Refresh years", "type": "WholeNumber" }
+      ],
+      "keys": [ { "name": "Name key", "columns": ["Name"] } ]
+    },
+    {
+      "name": "Decommission Log",
+      "plural": "Decommission Logs",
+      "description": "Assets removed, disposed of, transferred or returned.",
+      "columns": [
+        { "name": "Configuration item", "type": "Lookup", "target": "Configuration Item" },
+        { "name": "Date of action", "type": "DateOnly" },
+        { "name": "Action", "type": "Choice", "options": ["Removed from sources", "Disposed", "Transferred", "Returned to vendor"] },
+        { "name": "From", "type": "Text" },
+        { "name": "To", "type": "Text" },
+        { "name": "Reason", "type": "Multiline" },
+        { "name": "Remarks", "type": "Multiline" }
+      ],
+      "keys": []
+    },
+    {
+      "name": "CI History",
+      "plural": "CI History",
+      "description": "Field changes made to configuration items.",
+      "columns": [
+        { "name": "Configuration item", "type": "Lookup", "target": "Configuration Item" },
+        { "name": "Changed on", "type": "DateTime" },
+        { "name": "Changed by", "type": "Text" },
+        { "name": "Change", "type": "Multiline" }
+      ],
+      "keys": []
+    },
+    {
+      "name": "Setting",
+      "plural": "Settings",
+      "description": "App and flow settings.",
+      "columns": [
+        { "name": "Value", "type": "Text" }
+      ],
+      "keys": [],
+      "rows": [
+        { "Name": "Next CI number", "Value": "1" },
+        { "Name": "Missing grace days", "Value": "7" }
+      ]
+    }
+  ]
+}
