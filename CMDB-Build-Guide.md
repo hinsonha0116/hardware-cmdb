@@ -8,7 +8,7 @@ This guide assumes you've **never used Power Apps**. It walks through every clic
 >
 > **Handling:** the source workbook holds CUI. Build everything in the Configuration Management team and keep source files in the restricted SharePoint library (Part 3). Don't paste data into chats, emails or this repository.
 >
-> **Shortcuts and a deadline:** the [scripts](scripts/README.md) can do Parts 1.2, 3 and, in full Dataverse, 4 and 6.1 for you. Read that page first as well: Microsoft is retiring Dataverse for Teams, and environments that haven't been upgraded are suspended on 15 Sep 2027.
+> **Shortcuts and a deadline:** the [scripted build guide](CMDB-Scripted-Build-Guide.md) takes you through this guide using the [scripts](scripts/README.md) and the pasteable [app screens](app/README.md). They do Parts 1.2, 3 and most of 7 for you, and in full Dataverse also 4 and 6.1. Read that page first as well: Microsoft is retiring Dataverse for Teams, and environments that haven't been upgraded are suspended on 15 Sep 2027.
 
 ## Contents
 
